@@ -411,7 +411,10 @@ document.addEventListener('DOMContentLoaded', () => {
             + (p16 ? '<div class="size-col"><span class="size-label">16oz</span><span class="size-price">' + esc(fmtPrice(p16)) + '</span></div>' : '')
             + '</div>' : '')
           + '</div>'
-          + '<img class="beer-thumb" loading="lazy" alt="" src="' + esc(beerImgPath(beer)) + '"'
+          /* Deliberately NOT loading="lazy": the thumb is display:none until its onload adds has-photo,
+             and a lazy image with no layout box never starts loading, so photos only appeared after the
+             details view had fetched them (Ben, 2026-12-09; menu.html already does it this way). */
+          + '<img class="beer-thumb" alt="" src="' + esc(beerImgPath(beer)) + '"'
           + ' onload="this.closest(\'.beer-card\').classList.add(\'has-photo\')"'
           + ' onerror="this.remove()">'
           /* last child so it can span the full width under the photo (client, 2026-09-28; same as menu.html) */
