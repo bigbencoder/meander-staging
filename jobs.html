@@ -22,6 +22,12 @@
   .jobs-intro { max-width: 62ch; margin: 0 auto; text-align: center; }
   .jobs-intro h2 { margin-bottom: 1rem; }
   .jobs-intro p { color: var(--text-body); line-height: 1.7; margin-bottom: 1.6rem; }
+  .job-list { max-width: 760px; margin: 0 auto; display: grid; gap: 1.25rem; }
+  .job-card { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 1.5rem 1.6rem; }
+  .job-card h3 { margin: 0 0 .6rem; font-family: 'Oswald', sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+  .job-card p { color: var(--text-body); line-height: 1.7; margin: 0 0 1.1rem; }
+  .apply-title { text-align: center; margin: 0 0 .6rem; }
+  [hidden] { display: none !important; }
   .apply-form { max-width: 680px; margin: 0 auto; }
   .age-note { text-align: center; font-family: 'Oswald', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--green-primary); margin: 0 0 2rem; }
   .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem 1.25rem; }
@@ -48,6 +54,8 @@
   .field input[type="date"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; min-height: 3rem; text-align: left; }
 </style>
 <script src="flags.js"></script>
+<script src="sheet.js"></script>
+<script src="jobs.js"></script>
 </head>
 <body>
 
@@ -77,7 +85,7 @@
   <img src="images/taproom1.jpg" alt="Inside the Meander taproom">
   <div class="img-break-overlay">
     <div class="img-break-text">
-      <span class="eyebrow">Now Hiring</span>
+      <span class="eyebrow" id="hero-eyebrow">Now Hiring</span>
       <h1 style="font-size: clamp(2.4rem, 5vw, 4rem);">Join Our Team</h1>
     </div>
   </div>
@@ -85,23 +93,29 @@
 
 <section>
   <div class="wrap">
-    <div class="jobs-intro reveal">
+    <div class="jobs-intro">
       <h2>Love craft beer and great company? Join the Meander Team!</h2>
-      <p>We’re looking for friendly, energetic folks to serve drinks in our Buford taproom. If you love local flavor, thrive in a bustling, community-first space, and want to help us serve everything from crisp lagers to juicy IPAs, we want to hear from you.</p>
-      <a href="#apply" class="btn filled">Apply Now &rarr;</a>
+      <p id="jobs-lead">Loading current openings…</p>
     </div>
+    <!-- filled from the Jobs sheet tab by the script at the bottom of this page (see jobs.js) -->
+    <div class="job-list" id="job-list"></div>
   </div>
 </section>
 
-<section id="apply" style="background: var(--section-alt);">
+<section id="apply" style="background: var(--section-alt);" hidden>
   <div class="wrap">
-    <p class="age-note">Must be age 21 or older to apply</p>
+    <h2 class="apply-title" id="apply-title">Apply</h2>
+    <p class="age-note" id="age-note">Must be age 21 or older to apply</p>
     <form class="apply-form" id="apply-form" novalidate>
       <div class="hp" aria-hidden="true">
         <label for="company_website">Leave this field empty</label>
         <input type="text" id="company_website" name="company_website" tabindex="-1" autocomplete="off">
       </div>
       <div class="form-grid">
+        <div class="field full" id="f-position">
+          <label for="position">Position <span class="req">*</span></label>
+          <select id="position" name="position" required></select>
+        </div>
         <div class="field">
           <label for="first_name">First Name <span class="req">*</span></label>
           <input type="text" id="first_name" name="first_name" autocomplete="given-name" maxlength="80" required>
@@ -119,14 +133,14 @@
           <input type="tel" id="cell" name="cell" autocomplete="tel" maxlength="30" required>
         </div>
         <div class="field full">
-          <label for="experience">Serving Experience</label>
-          <textarea id="experience" name="experience" maxlength="1500" placeholder="Where you've served or bartended, and for how long"></textarea>
+          <label for="experience" id="experience-label">Experience</label>
+          <textarea id="experience" name="experience" maxlength="1500"></textarea>
         </div>
-        <div class="field">
+        <div class="field" id="f-shifts">
           <label for="shifts">How many shifts per week/month</label>
           <input type="text" id="shifts" name="shifts" maxlength="80" placeholder="e.g. 3 per week">
         </div>
-        <div class="field">
+        <div class="field" id="f-daynight">
           <label for="day_night">Day/Night</label>
           <select id="day_night" name="day_night">
             <option value="">Choose one</option>
@@ -135,12 +149,12 @@
             <option>Either</option>
           </select>
         </div>
-        <div class="field">
+        <div class="field" id="f-start">
           <label for="start_date">Date available to start</label>
           <input type="date" id="start_date" name="start_date">
         </div>
         <div class="field full">
-          <label class="check"><input type="checkbox" id="age21" name="age21" value="yes" required> <span>I am 21 years of age or older. <span class="req">*</span></span></label>
+          <label class="check" id="f-age"><input type="checkbox" id="age21" name="age21" value="yes" required> <span>I am 21 years of age or older. <span class="req">*</span></span></label>
           <p class="resume-note">Have a resume? No need to attach it here — we’ll ask for it by email if we’d like to see it.</p>
         </div>
       </div>
@@ -214,10 +228,68 @@ document.addEventListener('DOMContentLoaded', function () {
   var form = document.getElementById('apply-form');
   var status = document.getElementById('form-status');
   var btn = document.getElementById('apply-submit');
+  var lead = document.getElementById('jobs-lead');
+  var list = document.getElementById('job-list');
+  var section = document.getElementById('apply');
+  var picker = document.getElementById('position');
+  var esc = MeanderSheet.esc;
+  var jobs = [], current = null;
   function say(msg, cls) { status.textContent = msg; status.className = 'form-status ' + (cls || ''); }
+
+  /* show or hide one optional field; a hidden field is disabled so it is neither validated nor sent */
+  function toggle(wrapId, inputId, on) {
+    document.getElementById(wrapId).hidden = !on;
+    document.getElementById(inputId).disabled = !on;
+  }
+
+  /* fit the form to one job: its experience wording and which optional questions it asks */
+  function showJob(job) {
+    current = job;
+    picker.value = job.id;
+    document.getElementById('apply-title').textContent = 'Apply: ' + job.position;
+    document.getElementById('experience-label').textContent = job.expLabel;
+    document.getElementById('experience').placeholder = job.expHint;
+    toggle('f-shifts', 'shifts', job.askShifts);
+    toggle('f-daynight', 'day_night', job.askDayNight);
+    toggle('f-start', 'start_date', job.askStart);
+    toggle('f-age', 'age21', job.require21);
+    document.getElementById('age-note').hidden = !job.require21;
+    say('');
+  }
+
+  MeanderJobs.load().then(function (found) {
+    jobs = found;
+    if (!jobs.length) {
+      lead.textContent = 'We don’t have any openings right now. Check back soon, or stop by the taproom and say hello.';
+      document.getElementById('hero-eyebrow').textContent = 'Careers';
+      return;
+    }
+    lead.textContent = jobs.length === 1 ? 'Here’s who we’re looking for right now.' : 'Here’s who we’re looking for right now. Pick a role to apply.';
+    list.innerHTML = jobs.map(function (j) {
+      return '<div class="job-card"><h3>' + esc(j.position) + '</h3>' +
+        (j.description ? '<p>' + esc(j.description) + '</p>' : '') +
+        '<a href="#apply" class="btn filled" data-job="' + esc(j.id) + '">Apply Now &rarr;</a></div>';
+    }).join('');
+    picker.innerHTML = jobs.map(function (j) { return '<option value="' + esc(j.id) + '">' + esc(j.position) + '</option>'; }).join('');
+    document.getElementById('f-position').hidden = jobs.length === 1;   /* one job: the heading already names it */
+    list.addEventListener('click', function (e) {
+      var a = e.target.closest('[data-job]');
+      if (a) showJob(jobs.filter(function (j) { return j.id === a.getAttribute('data-job'); })[0]);
+    });
+    picker.addEventListener('change', function () {
+      showJob(jobs.filter(function (j) { return j.id === picker.value; })[0]);
+    });
+    /* jobs.html?job=server opens that role's form directly */
+    var want = new URLSearchParams(location.search).get('job');
+    showJob(jobs.filter(function (j) { return j.id === want; })[0] || jobs[0]);
+    section.hidden = false;
+  }).catch(function () {
+    lead.textContent = 'We couldn’t load our current openings. Please try again, or call us at (678) 765-8133.';
+  });
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();
+    if (!current) return;
     if (!form.checkValidity()) {
       var bad = form.querySelector(':invalid');
       if (bad && bad.id === 'age21') say('Please confirm you are 21 or older.', 'err');
@@ -225,14 +297,16 @@ document.addEventListener('DOMContentLoaded', function () {
       if (bad) bad.focus();
       return;
     }
-    if (form.company_website.value) { say('Thanks! Your application was sent.', 'ok'); form.reset(); return; } /* bot: drop quietly */
+    if (form.company_website.value) { say('Thanks! Your application was sent.', 'ok'); form.reset(); showJob(current); return; } /* bot: drop quietly */
     if (!JOBS_ENDPOINT) { say('This form isn’t connected yet (staging preview). Nothing was sent.', 'err'); return; }
 
     var data = {};
     new FormData(form).forEach(function (v, k) { if (k !== 'company_website') data[k] = String(v).trim(); });
+    data.position = current.position;            /* the name, not the id: it goes into the email */
+    data.experience_label = current.expLabel;    /* so the email uses the same wording the applicant saw */
     btn.disabled = true; say('Sending…');
     fetch(JOBS_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(data) })
-      .then(function (r) { if (!r.ok) throw new Error(r.status); say('Thanks! Your application was sent. We’ll be in touch.', 'ok'); form.reset(); })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); form.reset(); showJob(current); say('Thanks! Your application was sent. We’ll be in touch.', 'ok'); })
       .catch(function () { say('Sorry — that didn’t go through. Please try again, or call us at (678) 765-8133.', 'err'); })
       .then(function () { btn.disabled = false; });
   });
