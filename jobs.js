@@ -1,16 +1,15 @@
 /* Meander — job listings from the "Jobs" sheet tab (PROTOTYPE on the test site).
 
-   The tab has one header row, then two sections split by divider rows:
+   The tab has one header row, then one row per job:
 
-     Position | Description | Experience Label | Experience Hint | Ask Shifts | Ask Day/Night | Ask Start Date | Require 21+
-     ACTIVE JOBS ...          <- divider: rows under it are shown on the site
-     Server | ...
-     INACTIVE JOBS ...        <- divider: rows under it are hidden (kept so nobody has to retype them)
-     Brewery Assistant | ...
+     Position | Active | Description | Experience Label | Experience Hint | Ask Shifts | Ask Day/Night | Ask Start Date | Require 21+
+     Server   | Yes    | ...
+     Brewery Assistant | No | ...       <- stays in the sheet, hidden from the site
 
-   A divider is a row whose Position starts with ACTIVE or INACTIVE and whose other cells are empty.
-   Rows above any divider count as active. Yes/No cells: yes, y, true, on, x, 1 = yes; blank = no,
-   except "Require 21+", where blank = yes (the safe default for a taproom).
+   A job is shown only when its Active cell says yes. Setting it to No hides the job without
+   deleting the row, so nobody has to retype it later. (Client request, 2026-12-10: this replaced
+   the earlier ACTIVE / INACTIVE divider rows.) Yes/No cells: yes, y, true, on, x, 1 = yes;
+   blank = no, except "Require 21+", where blank = yes (the safe default for a taproom).
 
    This file does two things on every page:
      1. hides the Jobs links (menu + footer) when there are no active jobs;
@@ -53,14 +52,10 @@
   function slug(s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
 
   function toJobs(rows) {
-    var active = true, jobs = [];
+    var jobs = [];
     rows.forEach(function (r) {
       var pos = (r['Position'] || '').trim();
-      if (!pos) return;
-      var rest = Object.keys(r).filter(function (k) { return k !== 'Position' && r[k]; }).length;
-      if (!rest && /^inactive\b/i.test(pos)) { active = false; return; }
-      if (!rest && /^active\b/i.test(pos)) { active = true; return; }
-      if (!active) return;
+      if (!pos || !yes(r['Active'], false)) return;
       jobs.push({
         position: pos, id: slug(pos),
         description: r['Description'] || '',

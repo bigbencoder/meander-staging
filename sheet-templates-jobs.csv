@@ -1,6 +1,4 @@
-Position,Description,Experience Label,Experience Hint,Ask Shifts,Ask Day/Night,Ask Start Date,Require 21+
-ACTIVE JOBS (shown on the website),,,,,,,
-Server,"We’re looking for friendly, energetic folks to serve drinks in our Buford taproom. If you love local flavor, thrive in a bustling, community-first space, and want to help us serve everything from crisp lagers to juicy IPAs, we want to hear from you.",Serving Experience,"Where you've served or bartended, and for how long",Yes,Yes,Yes,Yes
-Social Media Marketing,"PLACEHOLDER COPY. Help tell the Meander story online: photos, posts and event promotion across Instagram and Facebook. Part-time, flexible hours.",Years of Experience,"How long you've done social media or marketing work, and for whom",No,No,Yes,No
-INACTIVE JOBS (hidden - move a row above this line to show it again),,,,,,,
-Brewery Assistant,"PLACEHOLDER COPY. Help our brewers with cleaning, kegging and brew days.",Brewing Experience,"Any brewery, homebrew or production work",Yes,Yes,Yes,Yes
+Position,Active,Description,Experience Label,Experience Hint,Ask Shifts,Ask Day/Night,Ask Start Date,Require 21+
+Server,Yes,"We’re looking for friendly, energetic folks to serve drinks in our Buford taproom. If you love local flavor, thrive in a bustling, community-first space, and want to help us serve everything from crisp lagers to juicy IPAs, we want to hear from you.",Serving Experience,"Where you've served or bartended, and for how long",Yes,Yes,Yes,Yes
+Social Media Marketing,Yes,"PLACEHOLDER COPY. Help tell the Meander story online: photos, posts and event promotion across Instagram and Facebook. Part-time, flexible hours.",Years of Experience,"How long you've done social media or marketing work, and for whom",No,No,Yes,No
+Brewery Assistant,No,"PLACEHOLDER COPY. Help our brewers with cleaning, kegging and brew days.",Brewing Experience,"Any brewery, homebrew or production work",Yes,Yes,Yes,Yes
