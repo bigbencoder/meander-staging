@@ -24,7 +24,7 @@
    without waiting for the sheet; the live read below still runs and corrects anything that changed
    since the last bake. On the test site nothing is baked, so everything comes from the live read. */
 (function () {
-  var JOBS_GID = null;
+  var JOBS_GID = 1797687943;   // "Jobs" tab of the Meander Website sheet (created 2026-12-10)
   var MOCK_CSV = 'sheet-templates-jobs.csv';
   var KEY = 'meander-jobs-open';
 
