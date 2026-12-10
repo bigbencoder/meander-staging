@@ -20,9 +20,12 @@
 
    BAKED DATA (production). tools/bake-sheets.py writes the active jobs into every page as
    window.MEANDER_JOBS, between <!-- BAKED:jobs --> markers in <head>, in exactly the shape toJobs()
-   returns. When it is there, the Jobs links are right from the first paint and jobs.html can draw
-   without waiting for the sheet; the live read below still runs and corrects anything that changed
-   since the last bake. On the test site nothing is baked, so everything comes from the live read. */
+   returns. When a page carries it, THAT IS THE ONLY SOURCE: the sheet is not read in the browser at
+   all. Reason (measured 2026-12-10): for a minute or more after an edit, Google's published CSV
+   answers with the old and the new copy alternately, so pages that each read the sheet disagreed
+   with one another and a job that had been switched off came back. With baked data every page
+   shows the same thing, and a change appears at the next bake (hourly). Ben chose this on 2026-12-10.
+   On the test site nothing is baked, so pages there do read the sheet and can show that flicker. */
 (function () {
   var JOBS_GID = 1797687943;   // "Jobs" tab of the Meander Website sheet (created 2026-12-10)
   var MOCK_CSV = 'sheet-templates-jobs.csv';
@@ -82,6 +85,7 @@
   var loading = null;
   function load() {
     if (loading) return loading;
+    if (baked) return (loading = Promise.resolve(baked));   // production: baked data only, no sheet read
     loading = withSheet().then(function () {
       if (JOBS_GID != null) return MeanderSheet.fetchTab(JOBS_GID, 'Position');
       return fetch(MOCK_CSV, { cache: 'no-cache' })
@@ -92,6 +96,7 @@
   }
 
   window.MeanderJobs = { load: load, toJobs: toJobs, baked: baked };
-  // on failure leave the links as they are: a dead sheet must not hide an open job
-  load().then(function (jobs) { setOpen(jobs.length > 0); }).catch(function () {});
+  // not baked (test site): learn the state from the sheet. On failure leave the links as they are:
+  // a dead sheet must not hide an open job.
+  if (!baked) load().then(function (jobs) { setOpen(jobs.length > 0); }).catch(function () {});
 })();

@@ -291,13 +291,10 @@ document.addEventListener('DOMContentLoaded', function () {
   });
   picker.addEventListener('change', function () { if (byId(picker.value)) showJob(byId(picker.value)); });
 
-  /* Baked jobs (production) draw at once; the live sheet read then redraws only if something changed. */
-  var baked = MeanderJobs.baked;
-  if (baked) draw(baked);
-  MeanderJobs.load().then(function (found) {
-    if (!baked || JSON.stringify(found) !== JSON.stringify(baked)) draw(found);
-  }).catch(function () {
-    if (!baked) lead.textContent = 'We couldn’t load our current openings. Please try again, or call us at (678) 765-8133.';
+  /* On production the list comes from the data baked into this page and the sheet is not read here
+     (see jobs.js for why). On the test site it comes from a live read of the sheet. */
+  MeanderJobs.load().then(draw).catch(function () {
+    lead.textContent = 'We couldn’t load our current openings. Please try again, or call us at (678) 765-8133.';
   });
 
   form.addEventListener('submit', function (e) {
