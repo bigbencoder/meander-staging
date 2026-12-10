@@ -17,7 +17,13 @@
      2. exposes MeanderJobs.load() -> Promise<[job]> for jobs.html.
 
    JOBS_GID is the published tab's gid. While it is null the data comes from the mock file
-   sheet-templates-jobs.csv in this repo (same columns), so the page can be built before the tab exists. */
+   sheet-templates-jobs.csv in this repo (same columns), so the page can be built before the tab exists.
+
+   BAKED DATA (production). tools/bake-sheets.py writes the active jobs into every page as
+   window.MEANDER_JOBS, between <!-- BAKED:jobs --> markers in <head>, in exactly the shape toJobs()
+   returns. When it is there, the Jobs links are right from the first paint and jobs.html can draw
+   without waiting for the sheet; the live read below still runs and corrects anything that changed
+   since the last bake. On the test site nothing is baked, so everything comes from the live read. */
 (function () {
   var JOBS_GID = null;
   var MOCK_CSV = 'sheet-templates-jobs.csv';
@@ -31,8 +37,13 @@
     document.documentElement.classList.toggle('no-jobs', !open);
     try { sessionStorage.setItem(KEY, open ? '1' : '0'); } catch (e) {}
   }
-  // apply what the last page learned straight away, so the link does not blink while the sheet loads
-  try { if (sessionStorage.getItem(KEY) === '0') document.documentElement.classList.add('no-jobs'); } catch (e) {}
+  var baked = Array.isArray(window.MEANDER_JOBS) ? window.MEANDER_JOBS : null;
+  if (baked) {
+    document.documentElement.classList.toggle('no-jobs', baked.length === 0);
+  } else {
+    // nothing baked: apply what the last page learned, so the link does not blink while the sheet loads
+    try { if (sessionStorage.getItem(KEY) === '0') document.documentElement.classList.add('no-jobs'); } catch (e) {}
+  }
 
   function yes(v, dflt) {
     v = String(v == null ? '' : v).trim().toLowerCase();
@@ -85,7 +96,7 @@
     return loading;
   }
 
-  window.MeanderJobs = { load: load, toJobs: toJobs };
+  window.MeanderJobs = { load: load, toJobs: toJobs, baked: baked };
   // on failure leave the links as they are: a dead sheet must not hide an open job
   load().then(function (jobs) { setOpen(jobs.length > 0); }).catch(function () {});
 })();

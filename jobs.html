@@ -55,6 +55,8 @@
 </style>
 <script src="flags.js"></script>
 <script src="sheet.js"></script>
+<!-- BAKED:jobs  do not edit by hand: tools/bake-sheets.py writes the active jobs here on production -->
+<!-- /BAKED:jobs -->
 <script src="jobs.js"></script>
 </head>
 <body>
@@ -257,13 +259,18 @@ document.addEventListener('DOMContentLoaded', function () {
     say('');
   }
 
-  MeanderJobs.load().then(function (found) {
+  function byId(id) { return jobs.filter(function (j) { return j.id === id; })[0]; }
+
+  /* draw the list and the form for a set of active jobs (called with the baked list, then the live one) */
+  function draw(found) {
     jobs = found;
     if (!jobs.length) {
       lead.textContent = 'We don’t have any openings right now. Check back soon, or stop by the taproom and say hello.';
       document.getElementById('hero-eyebrow').textContent = 'Careers';
+      list.innerHTML = ''; section.hidden = true; current = null;
       return;
     }
+    document.getElementById('hero-eyebrow').textContent = 'Now Hiring';
     lead.textContent = jobs.length === 1 ? 'Here’s who we’re looking for right now.' : 'Here’s who we’re looking for right now. Pick a role to apply.';
     list.innerHTML = jobs.map(function (j) {
       return '<div class="job-card"><h3>' + esc(j.position) + '</h3>' +
@@ -272,19 +279,25 @@ document.addEventListener('DOMContentLoaded', function () {
     }).join('');
     picker.innerHTML = jobs.map(function (j) { return '<option value="' + esc(j.id) + '">' + esc(j.position) + '</option>'; }).join('');
     document.getElementById('f-position').hidden = jobs.length === 1;   /* one job: the heading already names it */
-    list.addEventListener('click', function (e) {
-      var a = e.target.closest('[data-job]');
-      if (a) showJob(jobs.filter(function (j) { return j.id === a.getAttribute('data-job'); })[0]);
-    });
-    picker.addEventListener('change', function () {
-      showJob(jobs.filter(function (j) { return j.id === picker.value; })[0]);
-    });
-    /* jobs.html?job=server opens that role's form directly */
-    var want = new URLSearchParams(location.search).get('job');
-    showJob(jobs.filter(function (j) { return j.id === want; })[0] || jobs[0]);
+    /* keep the role the visitor already picked; else jobs.html?job=server; else the first one */
+    var want = (current && current.id) || new URLSearchParams(location.search).get('job');
+    showJob(byId(want) || jobs[0]);
     section.hidden = false;
+  }
+
+  list.addEventListener('click', function (e) {
+    var a = e.target.closest('[data-job]');
+    if (a && byId(a.getAttribute('data-job'))) showJob(byId(a.getAttribute('data-job')));
+  });
+  picker.addEventListener('change', function () { if (byId(picker.value)) showJob(byId(picker.value)); });
+
+  /* Baked jobs (production) draw at once; the live sheet read then redraws only if something changed. */
+  var baked = MeanderJobs.baked;
+  if (baked) draw(baked);
+  MeanderJobs.load().then(function (found) {
+    if (!baked || JSON.stringify(found) !== JSON.stringify(baked)) draw(found);
   }).catch(function () {
-    lead.textContent = 'We couldn’t load our current openings. Please try again, or call us at (678) 765-8133.';
+    if (!baked) lead.textContent = 'We couldn’t load our current openings. Please try again, or call us at (678) 765-8133.';
   });
 
   form.addEventListener('submit', function (e) {
