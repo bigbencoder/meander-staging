@@ -175,7 +175,7 @@
       <div class="brand">Meander<span class="sub">Brewing Co.</span></div>
       <p style="color: rgba(255,255,255,.6); font-size: .92rem; margin-top: 1rem; max-width: 36ch;">
         110 E. Moreno St., Buford, GA 30518<br>
-        (678) 765-8133
+        (770) 605-3271
       </p>
     </div>
     <div class="foot-col">
@@ -295,7 +295,7 @@ document.addEventListener('DOMContentLoaded', function () {
   /* On production the list comes from the data baked into this page and the sheet is not read here
      (see jobs.js for why). On the test site it comes from a live read of the sheet. */
   MeanderJobs.load().then(draw).catch(function () {
-    lead.textContent = 'We couldn’t load our current openings. Please try again, or call us at (678) 765-8133.';
+    lead.textContent = 'We couldn’t load our current openings. Please try again, or call us at (770) 605-3271.';
   });
 
   form.addEventListener('submit', function (e) {
@@ -318,7 +318,7 @@ document.addEventListener('DOMContentLoaded', function () {
     btn.disabled = true; say('Sending…');
     fetch(JOBS_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(data) })
       .then(function (r) { if (!r.ok) throw new Error(r.status); form.reset(); showJob(current); say('Thanks! Your application was sent. We’ll be in touch.', 'ok'); })
-      .catch(function () { say('Sorry — that didn’t go through. Please try again, or call us at (678) 765-8133.', 'err'); })
+      .catch(function () { say('Sorry — that didn’t go through. Please try again, or call us at (770) 605-3271.', 'err'); })
       .then(function () { btn.disabled = false; });
   });
 });
